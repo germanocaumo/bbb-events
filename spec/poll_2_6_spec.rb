@@ -46,4 +46,21 @@ RSpec.describe BBBEvents::Poll do
       expect(poll.as_json[:question]).to eq('what is your favorite drink?')
     end
   end
+
+  context "#poll typed response options" do
+    it "lists each distinct answer once." do
+      # "blue" was typed twice and shares one answer id
+      expect(@poll.options).to eq(["Red", "red", "blue"])
+      expect(@poll.votes.values).to contain_exactly("Red", "red", "blue", "blue")
+    end
+
+    it "keeps the answers of a secret poll, as text." do
+      sample = BBBEvents.parse(file_fixture("typed-poll-secret-events.xml"))
+      poll = sample.polls.first
+      # the last answer is only spaces, which the parser strips
+      expect(poll.options).to eq(["blue", "42", ""])
+      expect(poll.votes).to be_empty
+      expect(poll.published?).to be true
+    end
+  end
 end

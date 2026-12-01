@@ -160,18 +160,24 @@ module BBBEvents
     # Log user responses to polls.
     def user_responded_to_poll_record_event(e)
       intUserId = e['userId']
-      poll_id = e['pollId']
+      poll = @polls[e['pollId']]
+
+      # A typed response poll starts with no options: each distinct answer
+      # becomes one, and identical answers share it. Collect them before
+      # looking up the attendee, so the answers of secret polls are kept too.
+      answer = BBBEvents.text(e["answer"])
+      if poll && poll.type == 'R-' && !poll.options.include?(answer)
+        poll.options << answer
+      end
 
       return unless attendee = @attendees[@externalUserId[intUserId]]
 
-      if poll = @polls[poll_id]
+      if poll
         if poll.type == 'R-'
-          poll.votes[@externalUserId[intUserId]] = e["answer"]
-
-          # We want to store the responses as options.
-          poll.options.insert(e["answerId"].to_i, e["answer"])
+          poll.votes[@externalUserId[intUserId]] = answer
+        else
+          poll.votes[@externalUserId[intUserId]] = poll.options[e["answerId"].to_i]
         end
-        poll.votes[@externalUserId[intUserId]] = poll.options[e["answerId"].to_i]
       end
 
       attendee.engagement[:poll_votes] += 1
