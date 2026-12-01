@@ -27,6 +27,13 @@ RSpec.describe BBBEvents::Poll do
     end
   end
 
+  context "#question" do
+    it "is empty when the poll has no question." do
+      expect(@poll.question).to eq("")
+      expect(@poll.as_json[:question]).to eq("")
+    end
+  end
+
   context "#published?" do
     it "has published? alias." do
       expect(@poll).to respond_to(:published?)
